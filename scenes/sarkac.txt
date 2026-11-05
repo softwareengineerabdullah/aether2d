@@ -1,0 +1,32 @@
+# Yay zinciri ve Newton beşiği benzeri sarkaçlar.
+scene name=sarkac
+sim   dt=1/120 duration=10
+world gravity=0,-9.81 iterations=12
+
+# Tavana asılı 6 halkalı yay zinciri; uç halka yana itilmiş
+body  shape=circle r=0.3 pos=-6,9  mass=1 name=h1
+body  shape=circle r=0.3 pos=-6,8  mass=1 name=h2
+body  shape=circle r=0.3 pos=-6,7  mass=1 name=h3
+body  shape=circle r=0.3 pos=-6,6  mass=1 name=h4
+body  shape=circle r=0.3 pos=-6,5  mass=1 name=h5
+body  shape=circle r=0.3 pos=-6,4  mass=2 vel=6,0 name=h6
+spring a=h1 anchor=-6,10 k=400 rest=1 damping=0.5
+spring a=h1 b=h2 k=400 rest=1 damping=0.5
+spring a=h2 b=h3 k=400 rest=1 damping=0.5
+spring a=h3 b=h4 k=400 rest=1 damping=0.5
+spring a=h4 b=h5 k=400 rest=1 damping=0.5
+spring a=h5 b=h6 k=400 rest=1 damping=0.5
+
+# Çelik bilyeli beşik: 5 bilye, ilki kaldırılmış (yaylar uzun, sert)
+body  shape=circle r=0.5 pos=2,4 restitution=1 friction=0 name=b1 vel=-5,0
+body  shape=circle r=0.5 pos=3,4 restitution=1 friction=0 name=b2
+body  shape=circle r=0.5 pos=4,4 restitution=1 friction=0 name=b3
+body  shape=circle r=0.5 pos=5,4 restitution=1 friction=0 name=b4
+body  shape=circle r=0.5 pos=6,4 restitution=1 friction=0 name=b5
+spring a=b1 anchor=2,9 k=2000 rest=5
+spring a=b2 anchor=3,9 k=2000 rest=5
+spring a=b3 anchor=4,9 k=2000 rest=5
+spring a=b4 anchor=5,9 k=2000 rest=5
+spring a=b5 anchor=6,9 k=2000 rest=5
+
+body  shape=box w=30 h=1 pos=0,-0.5 static                       # zemin

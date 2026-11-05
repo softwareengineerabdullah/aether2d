@@ -19,4 +19,8 @@ InvalidPhysicsParameterException::InvalidPhysicsParameterException(const std::st
 InvalidPhysicsParameterException::InvalidPhysicsParameterException(const std::string& message)
     : std::invalid_argument(message) {}
 
+SceneParseException::SceneParseException(const std::string& file, int line, const std::string& message)
+    : std::runtime_error(file + ':' + std::to_string(line) + ": " + message), file_(file), line_(line),
+      detail_(message) {}
+
 } // namespace aether

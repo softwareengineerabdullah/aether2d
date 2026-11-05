@@ -22,7 +22,8 @@ struct Contact {
 };
 
 // İtme (impulse) tabanlı çarpışma çözücü (birikimli / sequential impulse yöntemi).
-//   prepare():              adım başında bir kez: sekme hedefini hesaplar, warm starting itmesini uygular
+//   prepare():              adım başında bir kez: sekme hedefini hesaplar (hızlara dokunmaz)
+//   warmStart():            TÜM temaslar hazırlandıktan sonra: geçen adımın itmesini uygular
 //   resolve():              her iterasyonda: hızları düzeltir (esneklik + Coulomb sürtünmesi)
 //   positionalCorrection(): iç içe geçmeyi kütleleriyle ters orantılı olarak giderir
 class ImpulseSolver {
@@ -39,8 +40,9 @@ public:
     explicit ImpulseSolver(const Settings& s);
 
     void prepare(Contact& c) const;
+    void warmStart(Contact& c) const;
     void resolve(Contact& c) const;
-    void solve(Contact& c) const;                      // prepare + settings.iterations × resolve
+    void solve(Contact& c) const;                      // tek temas: prepare + warmStart + iterations × resolve
     void positionalCorrection(Contact& c) const;
 
     const Settings& settings() const noexcept { return settings_; }

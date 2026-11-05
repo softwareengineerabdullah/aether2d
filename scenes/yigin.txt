@@ -1,0 +1,145 @@
+# Piramit yığını: 15 katlı kutu piramidi (120 kutu). Kararlılık testi.
+
+scene name=piramit
+sim   dt=1/120 duration=8
+world gravity=0,-9.81 iterations=10 broadphase=quadtree
+
+body shape=box w=60 h=2 pos=0,-1 static material=wood          # zemin
+
+# Katlar alttan üste: her kat bir öncekinden bir kutu eksik, yarım kutu içeride
+
+# kat 1 (15 kutu)
+body shape=box w=1 h=1 pos=-7,0.5 material=wood
+body shape=box w=1 h=1 pos=-6,0.5 material=wood
+body shape=box w=1 h=1 pos=-5,0.5 material=wood
+body shape=box w=1 h=1 pos=-4,0.5 material=wood
+body shape=box w=1 h=1 pos=-3,0.5 material=wood
+body shape=box w=1 h=1 pos=-2,0.5 material=wood
+body shape=box w=1 h=1 pos=-1,0.5 material=wood
+body shape=box w=1 h=1 pos=0,0.5 material=wood
+body shape=box w=1 h=1 pos=1,0.5 material=wood
+body shape=box w=1 h=1 pos=2,0.5 material=wood
+body shape=box w=1 h=1 pos=3,0.5 material=wood
+body shape=box w=1 h=1 pos=4,0.5 material=wood
+body shape=box w=1 h=1 pos=5,0.5 material=wood
+body shape=box w=1 h=1 pos=6,0.5 material=wood
+body shape=box w=1 h=1 pos=7,0.5 material=wood
+# kat 2 (14 kutu)
+body shape=box w=1 h=1 pos=-6.5,1.5 material=wood
+body shape=box w=1 h=1 pos=-5.5,1.5 material=wood
+body shape=box w=1 h=1 pos=-4.5,1.5 material=wood
+body shape=box w=1 h=1 pos=-3.5,1.5 material=wood
+body shape=box w=1 h=1 pos=-2.5,1.5 material=wood
+body shape=box w=1 h=1 pos=-1.5,1.5 material=wood
+body shape=box w=1 h=1 pos=-0.5,1.5 material=wood
+body shape=box w=1 h=1 pos=0.5,1.5 material=wood
+body shape=box w=1 h=1 pos=1.5,1.5 material=wood
+body shape=box w=1 h=1 pos=2.5,1.5 material=wood
+body shape=box w=1 h=1 pos=3.5,1.5 material=wood
+body shape=box w=1 h=1 pos=4.5,1.5 material=wood
+body shape=box w=1 h=1 pos=5.5,1.5 material=wood
+body shape=box w=1 h=1 pos=6.5,1.5 material=wood
+# kat 3 (13 kutu)
+body shape=box w=1 h=1 pos=-6,2.5 material=wood
+body shape=box w=1 h=1 pos=-5,2.5 material=wood
+body shape=box w=1 h=1 pos=-4,2.5 material=wood
+body shape=box w=1 h=1 pos=-3,2.5 material=wood
+body shape=box w=1 h=1 pos=-2,2.5 material=wood
+body shape=box w=1 h=1 pos=-1,2.5 material=wood
+body shape=box w=1 h=1 pos=0,2.5 material=wood
+body shape=box w=1 h=1 pos=1,2.5 material=wood
+body shape=box w=1 h=1 pos=2,2.5 material=wood
+body shape=box w=1 h=1 pos=3,2.5 material=wood
+body shape=box w=1 h=1 pos=4,2.5 material=wood
+body shape=box w=1 h=1 pos=5,2.5 material=wood
+body shape=box w=1 h=1 pos=6,2.5 material=wood
+# kat 4 (12 kutu)
+body shape=box w=1 h=1 pos=-5.5,3.5 material=wood
+body shape=box w=1 h=1 pos=-4.5,3.5 material=wood
+body shape=box w=1 h=1 pos=-3.5,3.5 material=wood
+body shape=box w=1 h=1 pos=-2.5,3.5 material=wood
+body shape=box w=1 h=1 pos=-1.5,3.5 material=wood
+body shape=box w=1 h=1 pos=-0.5,3.5 material=wood
+body shape=box w=1 h=1 pos=0.5,3.5 material=wood
+body shape=box w=1 h=1 pos=1.5,3.5 material=wood
+body shape=box w=1 h=1 pos=2.5,3.5 material=wood
+body shape=box w=1 h=1 pos=3.5,3.5 material=wood
+body shape=box w=1 h=1 pos=4.5,3.5 material=wood
+body shape=box w=1 h=1 pos=5.5,3.5 material=wood
+# kat 5 (11 kutu)
+body shape=box w=1 h=1 pos=-5,4.5 material=wood
+body shape=box w=1 h=1 pos=-4,4.5 material=wood
+body shape=box w=1 h=1 pos=-3,4.5 material=wood
+body shape=box w=1 h=1 pos=-2,4.5 material=wood
+body shape=box w=1 h=1 pos=-1,4.5 material=wood
+body shape=box w=1 h=1 pos=0,4.5 material=wood
+body shape=box w=1 h=1 pos=1,4.5 material=wood
+body shape=box w=1 h=1 pos=2,4.5 material=wood
+body shape=box w=1 h=1 pos=3,4.5 material=wood
+body shape=box w=1 h=1 pos=4,4.5 material=wood
+body shape=box w=1 h=1 pos=5,4.5 material=wood
+# kat 6 (10 kutu)
+body shape=box w=1 h=1 pos=-4.5,5.5 material=wood
+body shape=box w=1 h=1 pos=-3.5,5.5 material=wood
+body shape=box w=1 h=1 pos=-2.5,5.5 material=wood
+body shape=box w=1 h=1 pos=-1.5,5.5 material=wood
+body shape=box w=1 h=1 pos=-0.5,5.5 material=wood
+body shape=box w=1 h=1 pos=0.5,5.5 material=wood
+body shape=box w=1 h=1 pos=1.5,5.5 material=wood
+body shape=box w=1 h=1 pos=2.5,5.5 material=wood
+body shape=box w=1 h=1 pos=3.5,5.5 material=wood
+body shape=box w=1 h=1 pos=4.5,5.5 material=wood
+# kat 7 (9 kutu)
+body shape=box w=1 h=1 pos=-4,6.5 material=wood
+body shape=box w=1 h=1 pos=-3,6.5 material=wood
+body shape=box w=1 h=1 pos=-2,6.5 material=wood
+body shape=box w=1 h=1 pos=-1,6.5 material=wood
+body shape=box w=1 h=1 pos=0,6.5 material=wood
+body shape=box w=1 h=1 pos=1,6.5 material=wood
+body shape=box w=1 h=1 pos=2,6.5 material=wood
+body shape=box w=1 h=1 pos=3,6.5 material=wood
+body shape=box w=1 h=1 pos=4,6.5 material=wood
+# kat 8 (8 kutu)
+body shape=box w=1 h=1 pos=-3.5,7.5 material=wood
+body shape=box w=1 h=1 pos=-2.5,7.5 material=wood
+body shape=box w=1 h=1 pos=-1.5,7.5 material=wood
+body shape=box w=1 h=1 pos=-0.5,7.5 material=wood
+body shape=box w=1 h=1 pos=0.5,7.5 material=wood
+body shape=box w=1 h=1 pos=1.5,7.5 material=wood
+body shape=box w=1 h=1 pos=2.5,7.5 material=wood
+body shape=box w=1 h=1 pos=3.5,7.5 material=wood
+# kat 9 (7 kutu)
+body shape=box w=1 h=1 pos=-3,8.5 material=wood
+body shape=box w=1 h=1 pos=-2,8.5 material=wood
+body shape=box w=1 h=1 pos=-1,8.5 material=wood
+body shape=box w=1 h=1 pos=0,8.5 material=wood
+body shape=box w=1 h=1 pos=1,8.5 material=wood
+body shape=box w=1 h=1 pos=2,8.5 material=wood
+body shape=box w=1 h=1 pos=3,8.5 material=wood
+# kat 10 (6 kutu)
+body shape=box w=1 h=1 pos=-2.5,9.5 material=wood
+body shape=box w=1 h=1 pos=-1.5,9.5 material=wood
+body shape=box w=1 h=1 pos=-0.5,9.5 material=wood
+body shape=box w=1 h=1 pos=0.5,9.5 material=wood
+body shape=box w=1 h=1 pos=1.5,9.5 material=wood
+body shape=box w=1 h=1 pos=2.5,9.5 material=wood
+# kat 11 (5 kutu)
+body shape=box w=1 h=1 pos=-2,10.5 material=wood
+body shape=box w=1 h=1 pos=-1,10.5 material=wood
+body shape=box w=1 h=1 pos=0,10.5 material=wood
+body shape=box w=1 h=1 pos=1,10.5 material=wood
+body shape=box w=1 h=1 pos=2,10.5 material=wood
+# kat 12 (4 kutu)
+body shape=box w=1 h=1 pos=-1.5,11.5 material=wood
+body shape=box w=1 h=1 pos=-0.5,11.5 material=wood
+body shape=box w=1 h=1 pos=0.5,11.5 material=wood
+body shape=box w=1 h=1 pos=1.5,11.5 material=wood
+# kat 13 (3 kutu)
+body shape=box w=1 h=1 pos=-1,12.5 material=wood
+body shape=box w=1 h=1 pos=0,12.5 material=wood
+body shape=box w=1 h=1 pos=1,12.5 material=wood
+# kat 14 (2 kutu)
+body shape=box w=1 h=1 pos=-0.5,13.5 material=wood
+body shape=box w=1 h=1 pos=0.5,13.5 material=wood
+# kat 15 (1 kutu)
+body shape=box w=1 h=1 pos=0,14.5 material=wood

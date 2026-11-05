@@ -1,0 +1,13 @@
+# 1000 karışık şekil bir kabın içine yağar (QuadTree + havuz stres testi).
+scene name=yagmur
+sim   dt=1/120 duration=12
+world gravity=0,-9.81 iterations=8 broadphase=quadtree
+drag  k1=0.05
+
+body shape=box w=50 h=2 pos=0,-1 static material=wood          # taban
+body shape=box w=2 h=40 pos=-26,18 static material=wood        # sol duvar
+body shape=box w=2 h=40 pos=26,18 static material=wood         # sağ duvar
+body shape=box w=10 h=0.5 pos=-12,12 angle=15 static           # saptırıcı raflar
+body shape=box w=10 h=0.5 pos=12,18 angle=-15 static
+
+rain count=1000 area=-23,25,23,90 size=0.3..0.6 seed=2026 material=wood

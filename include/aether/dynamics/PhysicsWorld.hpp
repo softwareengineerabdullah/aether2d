@@ -79,7 +79,7 @@ private:
     void applyForces(float dt);
     void findCandidatePairs();
     void narrowPhase();
-    void warmStart();
+    void matchPreviousContacts();
     void computeEnergy();
 
     ObjectPool<RigidBody> pool_;                       // sahiplik: sabit adresli bloklar

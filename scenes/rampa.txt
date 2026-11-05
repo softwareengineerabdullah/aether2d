@@ -1,0 +1,13 @@
+# Eğik düzlemde dört malzeme: buz kayar, lastik tutunur, top yuvarlanır.
+scene name=rampa
+sim   dt=1/120 duration=8
+world gravity=0,-9.81
+
+body shape=box w=24 h=0.6 pos=0,6 angle=-20 static material=wood    # rampa (20°)
+body shape=box w=60 h=2 pos=0,-1 static material=wood               # zemin
+
+body shape=box w=1 h=0.6 pos=-9.6,10.4 angle=-20 material=ice    name=buz
+body shape=box w=1 h=0.6 pos=-7.6,9.7  angle=-20 material=steel  name=celik
+body shape=box w=1 h=0.6 pos=-5.6,8.95 angle=-20 material=rubber name=lastik
+body shape=circle r=0.4 pos=-3.6,8.3 material=rubber             name=top
+body shape=polygon sides=6 r=0.45 pos=-1.6,7.6 material=wood     name=altigen

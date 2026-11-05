@@ -19,6 +19,8 @@
 #include "aether/forces/ForceGenerator.hpp"
 #include "aether/forces/GravityGenerator.hpp"
 #include "aether/forces/SpringForceGenerator.hpp"
+#include "aether/io/SceneLoader.hpp"
+#include "aether/io/TelemetryRecorder.hpp"
 #include "aether/math/Matrix2x2.hpp"
 #include "aether/math/Transform.hpp"
 #include "aether/math/Vector2D.hpp"

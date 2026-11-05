@@ -1,0 +1,9 @@
+# 2000 cisimlik dayanıklılık testi (rapor: QuadTree vs brute-force tam adım süresi).
+scene name=stres_2000
+sim   dt=1/120 duration=6
+world gravity=0,-9.81 iterations=6 broadphase=quadtree
+
+body shape=box w=90 h=2 pos=0,-1 static
+body shape=box w=2 h=60 pos=-46,28 static
+body shape=box w=2 h=60 pos=46,28 static
+rain count=2000 area=-44,2,44,120 size=0.3..0.55 seed=7

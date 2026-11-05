@@ -53,9 +53,10 @@ void PhysicsWorld::step(float dt) {
     for (auto& b : bodies_) b->integrateForces(dt);    // 2) v += a·dt
     findCandidatePairs();                              // 3) geniş faz: aday çiftler (AABB)
     narrowPhase();                                     // 4) Double Dispatch ile temaslar
-    warmStart();                                       //    geçen adımın itmelerini eşleştir
+    matchPreviousContacts();                           //    geçen adımın itmelerini eşleştir
 
-    for (Contact& c : contacts_) solver_.prepare(c);   // 5) sekme hedefleri
+    for (Contact& c : contacts_) solver_.prepare(c);   // 5) sekme hedefleri (önce HEPSİ)
+    for (Contact& c : contacts_) solver_.warmStart(c); //    sonra warm starting itmeleri
     for (int it = 0; it < solver_.settings().iterations; ++it) {
         for (Contact& c : contacts_) solver_.resolve(c);   // 6) itme ile hız düzeltmesi
     }
@@ -105,7 +106,7 @@ void PhysicsWorld::narrowPhase() {
     stats_.contacts = static_cast<int>(contacts_.size());
 }
 
-void PhysicsWorld::warmStart() {
+void PhysicsWorld::matchPreviousContacts() {
     // İki sıralı liste birleştirme (merge) ile eşleştirilir: O(n), ek bellek yok.
     auto prev = previousContacts_.begin();
     for (Contact& c : contacts_) {

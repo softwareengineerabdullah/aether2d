@@ -21,4 +21,20 @@ private:
     float value_{0.0f};
 };
 
+// Sahne dosyası okunamadı ya da hatalı. what() "dosya:satır: açıklama" biçimindedir;
+// satır 0 dosyanın kendisiyle ilgili hatadır (açılamadı vb.).
+class SceneParseException : public std::runtime_error {
+public:
+    SceneParseException(const std::string& file, int line, const std::string& message);
+
+    const std::string& file() const noexcept { return file_; }
+    int line() const noexcept { return line_; }
+    const std::string& detail() const noexcept { return detail_; }
+
+private:
+    std::string file_;
+    int line_;
+    std::string detail_;
+};
+
 } // namespace aether

@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <fstream>
@@ -359,6 +360,87 @@ void hafta8() {
     poolVsHeap();
 }
 
+// ---------------------------------------------------------------- Hafta 9
+
+struct RunSummary {
+    int frames{0};
+    double meanMs{0}, maxMs{0};
+    float e0{0}, e1{0};
+    int maxContacts{0}, maxDepth{0};
+};
+
+RunSummary runScene(const std::string& file, PhysicsWorld& w, const SceneInfo& info, const std::string& csv) {
+    TelemetryRecorder rec(csv);
+    RunSummary r;
+    const int frames = static_cast<int>(info.duration / info.dt + 0.5f);
+    for (int f = 1; f <= frames; ++f) {
+        const auto t0 = std::chrono::steady_clock::now();
+        w.step(info.dt);
+        const double ms = msSince(t0);
+        rec.record(f, f * info.dt, w.lastStats(), ms);
+        const StepStats& s = w.lastStats();
+        if (f == 1) r.e0 = s.kineticEnergy + s.potentialEnergy;
+        r.e1 = s.kineticEnergy + s.potentialEnergy;
+        r.meanMs += ms;
+        r.maxMs = std::fmax(r.maxMs, ms);
+        r.maxContacts = std::max(r.maxContacts, s.contacts);
+        r.maxDepth = std::max(r.maxDepth, s.treeDepth);
+    }
+    r.frames = frames;
+    r.meanMs /= frames;
+    (void)file;
+    return r;
+}
+
+void hafta9() {
+    std::printf("\n=== Hafta 9: sahne dosyalari ve telemetri ===\n");
+    std::printf("\n(1) Sahneler (basliksiz calisma, telemetri results/telemetri_<sahne>.csv)\n");
+    std::printf("    sahne         cisim   kare   ort. adim (ms)   en uzun (ms)   en cok temas   agac derinligi\n");
+    for (const char* name : {"yigin", "sarkac", "rampa", "yagmur", "stres_2000"}) {
+        const std::string file = std::string("scenes/") + name + ".txt";
+        PhysicsWorld w;
+        const SceneInfo info = SceneLoader::loadFile(file, w);
+        const RunSummary r = runScene(file, w, info, std::string("results/telemetri_") + name + ".csv");
+        std::printf("    %-12s %6zu  %5d   %14.3f   %12.3f   %12d   %14d\n", name, w.bodyCount(), r.frames, r.meanMs,
+                    r.maxMs, r.maxContacts, r.maxDepth);
+    }
+
+    // (2) Tam adım: aynı sahne iki geniş faz ile. Sonuçlar birebir aynı olmalı.
+    std::printf("\n(2) stres_2000: tam adim suresi, BruteForce ve QuadTree (ilk 3 s)\n");
+    std::ofstream csv("results/benchmark_tam_adim.csv");
+    csv << "time,brute_ms,quadtree_ms,brute_tests,quadtree_tests,contacts\n";
+    PhysicsWorld a, b;
+    SceneLoader::loadFile("scenes/stres_2000.txt", a);
+    SceneLoader::loadFile("scenes/stres_2000.txt", b);
+    a.setBroadPhase(std::make_unique<BruteForceBroadPhase>());
+    double sumA = 0, sumB = 0;
+    long testsA = 0, testsB = 0;
+    bool identical = true;
+    const int frames = 360;
+    for (int f = 1; f <= frames; ++f) {
+        auto t0 = std::chrono::steady_clock::now();
+        a.step(DT);
+        const double msA = msSince(t0);
+        t0 = std::chrono::steady_clock::now();
+        b.step(DT);
+        const double msB = msSince(t0);
+        sumA += msA;
+        sumB += msB;
+        testsA += a.lastStats().broadPhaseTests;
+        testsB += b.lastStats().broadPhaseTests;
+        if (f % 6 == 0)
+            csv << f * DT << ',' << msA << ',' << msB << ',' << a.lastStats().broadPhaseTests << ','
+                << b.lastStats().broadPhaseTests << ',' << b.lastStats().contacts << '\n';
+    }
+    for (std::size_t i = 0; i < a.bodyCount(); ++i)
+        identical = identical && a.bodies()[i]->position().x == b.bodies()[i]->position().x &&
+                    a.bodies()[i]->position().y == b.bodies()[i]->position().y;
+    std::printf("    genis faz     ort. adim (ms)   kare basina AABB testi   kuramsal FPS\n");
+    std::printf("    BruteForce    %14.3f   %22ld   %12.0f\n", sumA / frames, testsA / frames, 1000.0 / (sumA / frames));
+    std::printf("    QuadTree      %14.3f   %22ld   %12.0f\n", sumB / frames, testsB / frames, 1000.0 / (sumB / frames));
+    std::printf("    hizlanma %.2fx, son konumlar birebir ayni: %s\n", sumA / sumB, identical ? "evet" : "HAYIR");
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -366,5 +448,6 @@ int main(int argc, char** argv) {
     if (which == "hafta6" || which == "hepsi") hafta6();
     if (which == "hafta7" || which == "hepsi") hafta7();
     if (which == "hafta8" || which == "hepsi") hafta8();
+    if (which == "hafta9" || which == "hepsi") hafta9();
     return 0;
 }

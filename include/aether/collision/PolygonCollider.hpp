@@ -3,11 +3,12 @@
 #include <vector>
 
 #include "aether/collision/Collider.hpp"
+#include "aether/collision/VertexBuffer.hpp"
 
 namespace aether {
 
-// Konveks çokgen. Yapıcı, köşeleri doğrular (en az 3 köşe, konveks, sıfır
-// olmayan alan), saat yönünün tersine (CCW) sıralar ve ağırlık merkezini
+// Konveks çokgen. Yapıcı, köşeleri doğrular (3..MAX_POLYGON_VERTICES köşe,
+// konveks, sıfır olmayan alan), saat yönünün tersine (CCW) sıralar ve ağırlık merkezini
 // yerel orijine taşır.
 class PolygonCollider final : public Collider {
 public:
@@ -16,7 +17,8 @@ public:
     static PolygonCollider regular(int sides, float radius);
 
     const std::vector<Vector2D>& localVertices() const noexcept { return vertices_; }
-    std::vector<Vector2D> worldVertices() const;
+    std::vector<Vector2D> worldVertices() const;       // kolaylık sürümü (heap ayırır)
+    void worldVertices(VertexBuffer& out) const;       // çarpışma yolunda kullanılan sürüm
 
     ShapeType type() const override { return ShapeType::Polygon; }
     const char* name() const override { return "Polygon"; }

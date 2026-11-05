@@ -5,6 +5,7 @@
 
 #include "aether/collision/BroadPhase.hpp"
 #include "aether/collision/Collider.hpp"
+#include "aether/core/ObjectPool.hpp"
 #include "aether/dynamics/ImpulseSolver.hpp"
 #include "aether/dynamics/Material.hpp"
 #include "aether/dynamics/RigidBody.hpp"
@@ -65,6 +66,8 @@ public:
 
     const std::vector<RigidBody*>& bodies() const noexcept { return bodies_; }
     std::size_t bodyCount() const noexcept { return bodies_.size(); }
+    const ObjectPool<RigidBody>::Stats& poolStats() const noexcept { return pool_.stats(); }
+    void reserveBodies(std::size_t n);                 // havuzu ve listeleri önceden büyüt
     const std::vector<std::unique_ptr<ForceGenerator>>& forces() const noexcept { return forces_; }
     const std::vector<Contact>& contacts() const noexcept { return contacts_; }
     const StepStats& lastStats() const noexcept { return stats_; }
@@ -79,7 +82,7 @@ private:
     void warmStart();
     void computeEnergy();
 
-    std::vector<std::unique_ptr<RigidBody>> storage_;  // sahiplik
+    ObjectPool<RigidBody> pool_;                       // sahiplik: sabit adresli bloklar
     std::vector<RigidBody*> bodies_;                   // etkin cisimler (sahipsiz görünüm)
     std::vector<std::unique_ptr<ForceGenerator>> forces_;
     ImpulseSolver solver_;

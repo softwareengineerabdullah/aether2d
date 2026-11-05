@@ -4,12 +4,15 @@
 
 #include <cmath>
 #include <cstdio>
+#include <chrono>
 #include <cstring>
 #include <fstream>
 #include <memory>
 #include <random>
 #include <string>
 
+#include "AllocCounter.hpp"
+#include "aether/collision/CollisionAlgorithms.hpp"
 #include "aether/Aether2D.hpp"
 
 using namespace aether;
@@ -244,11 +247,124 @@ void hafta7() {
     quadTreeSvg("results/quadtree_sahne.svg");
 }
 
+// ---------------------------------------------------------------- Hafta 8
+
+double msSince(std::chrono::steady_clock::time_point t0) {
+    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+}
+
+// (1) Dar faz: köşeleri her testte std::vector'e kopyalayan eski yol ile yığındaki
+//     VertexBuffer kullanan yeni yol.
+void narrowPhaseAllocations() {
+    PolygonCollider a = PolygonCollider::regular(6, 1.0f), b = PolygonCollider::regular(5, 1.0f);
+    a.setTransform({{0.0f, 0.0f}, 0.1f});
+    b.setTransform({{1.5f, 0.3f}, 0.4f});
+    const int N = 1000000;
+    int hits = 0;
+
+    alloc_counter::Scope s1;
+    auto t0 = std::chrono::steady_clock::now();
+    for (int i = 0; i < N; ++i) hits += algo::polygonVsPolygon(a.worldVertices(), b.worldVertices()).colliding;
+    const double oldMs = msSince(t0);
+    const std::size_t oldAllocs = s1.count();
+
+    alloc_counter::Scope s2;
+    t0 = std::chrono::steady_clock::now();
+    for (int i = 0; i < N; ++i) hits += a.checkCollision(b).colliding;
+    const double newMs = msSince(t0);
+    const std::size_t newAllocs = s2.count();
+
+    std::printf("\n(1) Dar faz, 1.000.000 cokgen-cokgen testi (%d temas)\n", hits);
+    std::printf("    yol                        ayirma      sure (ms)   test basina (ns)\n");
+    std::printf("    vector kopyalari (eski)  %9zu   %10.1f   %10.1f\n", oldAllocs, oldMs, oldMs * 1e6 / N);
+    std::printf("    VertexBuffer (yeni)      %9zu   %10.1f   %10.1f\n", newAllocs, newMs, newMs * 1e6 / N);
+    std::printf("    hizlanma: %.2fx\n", oldMs / newMs);
+}
+
+// (2) Dünya adımı: karelere göre bellek ayırma sayısı. İlk karelerde vektörler
+//     kapasitelerine ulaşana kadar büyür, sonra sıfıra iner.
+void stepAllocations() {
+    PhysicsWorld w;
+    w.addForce<GravityGenerator>(Vector2D{0.0f, -G});
+    BodyDef g;
+    g.collider = std::make_unique<BoxCollider>(40.0f, 2.0f);
+    g.mass = 0.0f;
+    g.position = {0.0f, -1.0f};
+    w.createBody(std::move(g));
+    std::mt19937 rng(9u);
+    std::uniform_real_distribution<float> x(-15.0f, 15.0f), y(1.0f, 20.0f), sz(0.3f, 0.7f);
+    for (int i = 0; i < 300; ++i) {
+        BodyDef d;
+        if (i % 3 == 0) d.collider = std::make_unique<CircleCollider>(sz(rng));
+        else if (i % 3 == 1) d.collider = std::make_unique<BoxCollider>(sz(rng) * 2, sz(rng) * 2);
+        else d.collider = std::make_unique<PolygonCollider>(PolygonCollider::regular(6, sz(rng)));
+        d.position = {x(rng), y(rng)};
+        w.createBody(std::move(d));
+    }
+    std::printf("\n(2) 301 cisimlik yigin, 120 Hz: kare araliklarina gore bellek ayirma\n");
+    std::printf("    kareler        ayirma   kare basina   temas (son)\n");
+    const int ranges[][2] = {{1, 1}, {2, 10}, {11, 60}, {61, 240}, {241, 600}, {601, 1200}};
+    int frame = 0;
+    for (const auto& r : ranges) {
+        alloc_counter::Scope s;
+        for (; frame < r[1]; ++frame) w.step(DT);
+        const int frames = r[1] - r[0] + 1;
+        std::printf("    %4d-%-4d   %10zu   %11.2f   %11d\n", r[0], r[1], s.count(),
+                    static_cast<double>(s.count()) / frames, w.lastStats().contacts);
+    }
+}
+
+// (3) Cisim oluştur/sil: havuz ve tek tek new/delete
+void poolVsHeap() {
+    const int N = 200000;
+    {
+        PhysicsWorld w;
+        w.reserveBodies(64);
+        std::vector<RigidBody*> live;
+        live.reserve(64);
+        alloc_counter::Scope s;
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int i = 0; i < N; ++i) {
+            BodyDef d;
+            d.collider = std::make_unique<CircleCollider>(0.5f);
+            live.push_back(w.createBody(std::move(d)));
+            if (live.size() == 64) {
+                for (RigidBody* b : live) w.destroyBody(b);
+                live.clear();
+            }
+        }
+        const double ms = msSince(t0);
+        std::printf("\n(3) %d cisim olustur/sil (64'erli dalgalar)\n", N);
+        std::printf("    ObjectPool<RigidBody>: %.1f ms, %zu ayirma (yalniz collider), havuz blogu %zu, yeniden kullanim %zu\n",
+                    ms, s.count(), w.poolStats().chunks, w.poolStats().reuses);
+    }
+    {
+        std::vector<std::unique_ptr<RigidBody>> live;
+        live.reserve(64);
+        alloc_counter::Scope s;
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int i = 0; i < N; ++i) {
+            live.push_back(std::make_unique<RigidBody>(std::make_unique<CircleCollider>(0.5f), 1.0f));
+            if (live.size() == 64) live.clear();
+        }
+        const double ms = msSince(t0);
+        std::printf("    std::make_unique      : %.1f ms, %zu ayirma (cisim + collider)\n", ms, s.count());
+    }
+}
+
+void hafta8() {
+    std::printf("\n=== Hafta 8: bellek ===\n");
+    narrowPhaseAllocations();
+    stepAllocations();
+    poolVsHeap();
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
     const std::string which = argc > 1 ? argv[1] : "hepsi";
     if (which == "hafta6" || which == "hepsi") hafta6();
     if (which == "hafta7" || which == "hepsi") hafta7();
+    if (which == "hafta8" || which == "hepsi") hafta8();
     return 0;
 }

@@ -56,12 +56,13 @@ CollisionManifold CircleCollider::checkCollisionWith(const CircleCollider& circl
 }
 
 CollisionManifold CircleCollider::checkCollisionWith(const BoxCollider& box) const {
-    const auto v = box.worldVertices();
-    return algo::polygonVsCircle({v.begin(), v.end()}, center(), radius_);
+    return algo::polygonVsCircle(box.worldVertices(), center(), radius_);
 }
 
 CollisionManifold CircleCollider::checkCollisionWith(const PolygonCollider& poly) const {
-    return algo::polygonVsCircle(poly.worldVertices(), center(), radius_);
+    VertexBuffer v;
+    poly.worldVertices(v);
+    return algo::polygonVsCircle(v, center(), radius_);
 }
 
 std::unique_ptr<Collider> CircleCollider::clone() const {

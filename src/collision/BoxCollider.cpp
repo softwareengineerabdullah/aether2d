@@ -1,7 +1,6 @@
 #include "aether/collision/BoxCollider.hpp"
 
 #include <cmath>
-#include <vector>
 
 #include "aether/collision/CircleCollider.hpp"
 #include "aether/collision/CollisionAlgorithms.hpp"
@@ -9,12 +8,6 @@
 #include "aether/core/Exceptions.hpp"
 
 namespace aether {
-
-namespace {
-std::vector<Vector2D> toVector(const std::array<Vector2D, 4>& a) {
-    return {a.begin(), a.end()};
-}
-} // namespace
 
 BoxCollider::BoxCollider(float width, float height) : width_(width), height_(height) {
     if (!std::isfinite(width) || width <= 0.0f) {
@@ -70,15 +63,17 @@ CollisionManifold BoxCollider::checkCollision(const Collider& other) const {
 
 CollisionManifold BoxCollider::checkCollisionWith(const CircleCollider& circle) const {
     // algoritma normali kutudan daireye verir; sözleşme daireden kutuya ister
-    return algo::polygonVsCircle(toVector(worldVertices()), circle.center(), circle.radius()).flipped();
+    return algo::polygonVsCircle(worldVertices(), circle.center(), circle.radius()).flipped();
 }
 
 CollisionManifold BoxCollider::checkCollisionWith(const BoxCollider& box) const {
-    return algo::polygonVsPolygon(toVector(box.worldVertices()), toVector(worldVertices()));
+    return algo::polygonVsPolygon(box.worldVertices(), worldVertices());   // std::array: yığında
 }
 
 CollisionManifold BoxCollider::checkCollisionWith(const PolygonCollider& poly) const {
-    return algo::polygonVsPolygon(poly.worldVertices(), toVector(worldVertices()));
+    VertexBuffer pv;
+    poly.worldVertices(pv);
+    return algo::polygonVsPolygon(pv, worldVertices());
 }
 
 std::unique_ptr<Collider> BoxCollider::clone() const {

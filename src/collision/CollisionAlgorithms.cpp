@@ -20,7 +20,7 @@ namespace algo {
 namespace {
 
 // CCW sıralı çokgende i. kenarın dışa bakan birim normali
-Vector2D edgeNormal(const std::vector<Vector2D>& poly, std::size_t i) {
+Vector2D edgeNormal(PolygonView poly, std::size_t i) {
     const Vector2D& v0 = poly[i];
     const Vector2D& v1 = poly[(i + 1) % poly.size()];
     const Vector2D e = v1 - v0;
@@ -28,7 +28,7 @@ Vector2D edgeNormal(const std::vector<Vector2D>& poly, std::size_t i) {
 }
 
 // Verilen yönde en uçtaki köşe (support point)
-Vector2D support(const std::vector<Vector2D>& poly, const Vector2D& dir) {
+Vector2D support(PolygonView poly, const Vector2D& dir) {
     Vector2D best = poly.front();
     float bestProj = best.dot(dir);
     for (const Vector2D& v : poly) {
@@ -43,7 +43,7 @@ Vector2D support(const std::vector<Vector2D>& poly, const Vector2D& dir) {
 
 // a'nın her yüzü için b'nin o yüze en çok giren köşesinin işaretli uzaklığı;
 // en büyüğü (en az iç içe geçme) döner. Pozitif değer ayırıcı eksen demektir.
-float findAxisLeastPenetration(const std::vector<Vector2D>& a, const std::vector<Vector2D>& b, std::size_t& face) {
+float findAxisLeastPenetration(PolygonView a, PolygonView b, std::size_t& face) {
     float best = std::numeric_limits<float>::lowest();
     for (std::size_t i = 0; i < a.size(); ++i) {
         const Vector2D n = edgeNormal(a, i);
@@ -72,13 +72,13 @@ int clipSegment(const Vector2D in[2], Vector2D out[2], const Vector2D& n, float 
 
 } // namespace
 
-Vector2D centroid(const std::vector<Vector2D>& poly) {
+Vector2D centroid(PolygonView poly) {
     Vector2D sum;
     for (const Vector2D& v : poly) sum += v;
     return sum / static_cast<float>(poly.size());
 }
 
-bool pointInConvexPolygon(const std::vector<Vector2D>& poly, const Vector2D& p) {
+bool pointInConvexPolygon(PolygonView poly, const Vector2D& p) {
     for (std::size_t i = 0; i < poly.size(); ++i) {
         if (edgeNormal(poly, i).dot(p - poly[i]) > Vector2D::EPSILON) {
             return false;
@@ -110,7 +110,7 @@ CollisionManifold circleVsCircle(const Vector2D& centerA, float radiusA, const V
     return m;
 }
 
-CollisionManifold polygonVsCircle(const std::vector<Vector2D>& poly, const Vector2D& center, float radius) {
+CollisionManifold polygonVsCircle(PolygonView poly, const Vector2D& center, float radius) {
     // 1) Merkeze en yakın kenarı (en büyük ayrılma) bul
     float maxSeparation = std::numeric_limits<float>::lowest();
     std::size_t faceIndex = 0;
@@ -163,7 +163,7 @@ CollisionManifold polygonVsCircle(const std::vector<Vector2D>& poly, const Vecto
     return m;
 }
 
-CollisionManifold polygonVsPolygon(const std::vector<Vector2D>& a, const std::vector<Vector2D>& b) {
+CollisionManifold polygonVsPolygon(PolygonView a, PolygonView b) {
     // 1) SAT: iki şeklin yüz normallerinde ayırıcı eksen ara
     std::size_t faceA = 0, faceB = 0;
     const float sepA = findAxisLeastPenetration(a, b, faceA);
@@ -174,8 +174,8 @@ CollisionManifold polygonVsPolygon(const std::vector<Vector2D>& a, const std::ve
     // 2) Referans yüz: daha az iç içe geçen (ayrılması büyük) eksen. Karşılaştırma
     //    sıradan bağımsızdır; a.check(b) ve b.check(a) aynı yüzü seçer.
     const bool flip = sepB > sepA;
-    const std::vector<Vector2D>& ref = flip ? b : a;
-    const std::vector<Vector2D>& inc = flip ? a : b;
+    const PolygonView ref = flip ? b : a;
+    const PolygonView inc = flip ? a : b;
     const std::size_t refFace = flip ? faceB : faceA;
 
     const Vector2D refNormal = edgeNormal(ref, refFace);

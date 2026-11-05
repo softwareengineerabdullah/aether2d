@@ -10,15 +10,14 @@ PhysicsWorld::PhysicsWorld(const ImpulseSolver::Settings& solverSettings) : solv
 
 RigidBody* PhysicsWorld::createBody(BodyDef def) {
     if (!def.collider) throw InvalidPhysicsParameterException("BodyDef.collider bos olamaz");
-    auto body = std::make_unique<RigidBody>(std::move(def.collider), def.mass, def.material);
+    RigidBody* body = pool_.acquire(std::move(def.collider), def.mass, def.material);
     body->setPosition(def.position);
     body->setAngle(def.angle);
     body->setVelocity(def.velocity);
     body->setAngularVelocity(def.angularVelocity);
     body->id_ = nextId_++;
-    bodies_.push_back(body.get());
-    storage_.push_back(std::move(body));
-    return bodies_.back();
+    bodies_.push_back(body);
+    return body;
 }
 
 void PhysicsWorld::destroyBody(RigidBody* body) {
@@ -28,7 +27,12 @@ void PhysicsWorld::destroyBody(RigidBody* body) {
     // Silinen cismi gösteren temaslar warm starting'de kullanılmasın
     previousContacts_.clear();
     contacts_.clear();
-    storage_.erase(std::find_if(storage_.begin(), storage_.end(), [body](const auto& p) { return p.get() == body; }));
+    pool_.release(body);                               // yuva serbest listeye döner
+}
+
+void PhysicsWorld::reserveBodies(std::size_t n) {
+    pool_.reserve(n);
+    bodies_.reserve(n);
 }
 
 void PhysicsWorld::setBroadPhase(std::unique_ptr<BroadPhase> bp) {

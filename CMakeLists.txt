@@ -15,15 +15,19 @@ file(GLOB_RECURSE AETHER_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 add_library(aether2d STATIC ${AETHER_SOURCES})
 target_include_directories(aether2d PUBLIC include)
 
+# Ölçüm aracı: global operator new sayacı
+add_library(alloc_counter STATIC tools/AllocCounter.cpp)
+target_include_directories(alloc_counter PUBLIC tools)
+
 file(GLOB AETHER_TESTS CONFIGURE_DEPENDS tests/*.cpp)
 add_executable(aether_tests ${AETHER_TESTS})
-target_link_libraries(aether_tests PRIVATE aether2d)
+target_link_libraries(aether_tests PRIVATE aether2d alloc_counter)
 
 add_executable(aether_demo apps/demo_vize.cpp)
 target_link_libraries(aether_demo PRIVATE aether2d)
 
 add_executable(aether_deneyler apps/deneyler.cpp)
-target_link_libraries(aether_deneyler PRIVATE aether2d)
+target_link_libraries(aether_deneyler PRIVATE aether2d alloc_counter)
 
 add_executable(aether_benchmark apps/benchmark.cpp)
 target_link_libraries(aether_benchmark PRIVATE aether2d)

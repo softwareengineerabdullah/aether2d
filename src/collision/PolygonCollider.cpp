@@ -38,6 +38,10 @@ PolygonCollider::PolygonCollider(std::vector<Vector2D> vertices) : vertices_(std
         throw InvalidPhysicsParameterException("vertices", static_cast<float>(vertices_.size()),
                                                "cokgen en az 3 koseli olmali");
     }
+    if (vertices_.size() > MAX_POLYGON_VERTICES) {
+        throw InvalidPhysicsParameterException("vertices", static_cast<float>(vertices_.size()),
+                                               "cokgen en fazla 16 koseli olabilir");
+    }
 
     float a = signedArea(vertices_);
     if (std::fabs(a) <= Vector2D::EPSILON) {
@@ -89,6 +93,11 @@ std::vector<Vector2D> PolygonCollider::worldVertices() const {
     return out;
 }
 
+void PolygonCollider::worldVertices(VertexBuffer& out) const {
+    out.clear();
+    for (const Vector2D& v : vertices_) out.push(transform_.toWorld(v));
+}
+
 float PolygonCollider::area() const {
     return area_;
 }
@@ -133,17 +142,25 @@ CollisionManifold PolygonCollider::checkCollision(const Collider& other) const {
     return other.checkCollisionWith(*this);
 }
 
+// Köşeler yığındaki VertexBuffer'a yazılır: dar faz heap'e dokunmaz (8. hafta).
+
 CollisionManifold PolygonCollider::checkCollisionWith(const CircleCollider& circle) const {
-    return algo::polygonVsCircle(worldVertices(), circle.center(), circle.radius()).flipped();
+    VertexBuffer v;
+    worldVertices(v);
+    return algo::polygonVsCircle(v, circle.center(), circle.radius()).flipped();
 }
 
 CollisionManifold PolygonCollider::checkCollisionWith(const BoxCollider& box) const {
-    const auto v = box.worldVertices();
-    return algo::polygonVsPolygon({v.begin(), v.end()}, worldVertices());
+    VertexBuffer v;
+    worldVertices(v);
+    return algo::polygonVsPolygon(box.worldVertices(), v);
 }
 
 CollisionManifold PolygonCollider::checkCollisionWith(const PolygonCollider& poly) const {
-    return algo::polygonVsPolygon(poly.worldVertices(), worldVertices());
+    VertexBuffer mine, theirs;
+    worldVertices(mine);
+    poly.worldVertices(theirs);
+    return algo::polygonVsPolygon(theirs, mine);
 }
 
 std::unique_ptr<Collider> PolygonCollider::clone() const {

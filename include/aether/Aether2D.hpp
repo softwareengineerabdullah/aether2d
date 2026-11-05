@@ -9,6 +9,7 @@
 #include "aether/collision/CollisionManifold.hpp"
 #include "aether/collision/PolygonCollider.hpp"
 #include "aether/core/Exceptions.hpp"
+#include "aether/core/ObjectPool.hpp"
 #include "aether/core/QuadTree.hpp"
 #include "aether/dynamics/ImpulseSolver.hpp"
 #include "aether/dynamics/Material.hpp"

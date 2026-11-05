@@ -8,11 +8,13 @@
 #include <chrono>
 #include <cstring>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <random>
 #include <string>
 
 #include "AllocCounter.hpp"
+#include "common/SceneView.hpp"
 #include "aether/collision/CollisionAlgorithms.hpp"
 #include "aether/Aether2D.hpp"
 
@@ -213,32 +215,7 @@ void quadTreeSvg(const std::string& path) {
     QuadTreeBroadPhase quad;
     std::vector<BodyPair> pairs;
     quad.computePairs(w.bodies(), pairs);
-    const AABB root = quad.tree().bounds();
-    const float sc = 10.0f, W = (root.max.x - root.min.x) * sc, H = (root.max.y - root.min.y) * sc;
-    auto X = [&](float v) { return (v - root.min.x) * sc; };
-    auto Y = [&](float v) { return H - (v - root.min.y) * sc; };
-
-    std::ofstream svg(path);
-    svg << "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 " << W + 4 << ' ' << H + 4
-        << "' font-family='Arial'>\n<rect x='0' y='0' width='" << W << "' height='" << H << "' fill='#F8FAFC'/>\n";
-    quad.tree().forEachNode([&](const AABB& b, int, bool leaf) {
-        if (!leaf) return;
-        svg << "<rect x='" << X(b.min.x) << "' y='" << Y(b.max.y) << "' width='" << (b.max.x - b.min.x) * sc
-            << "' height='" << (b.max.y - b.min.y) * sc << "' fill='none' stroke='#94A3B8' stroke-width='0.8'/>\n";
-    });
-    std::vector<Vector2D> outline;
-    for (const RigidBody* b : w.bodies()) {
-        const Collider& c = *b->collider();
-        c.worldOutline(outline);                       // polimorfik: tür sorgusu yok
-        const char* fill = b->isStatic() ? "#475569"
-                           : c.type() == ShapeType::Circle ? "#2563EB"
-                           : c.type() == ShapeType::Box    ? "#0891B2"
-                                                           : "#7C3AED";
-        svg << "<polygon points='";
-        for (const Vector2D& p : outline) svg << X(p.x) << ',' << Y(p.y) << ' ';
-        svg << "' fill='" << fill << "' fill-opacity='0.8'/>\n";
-    }
-    svg << "</svg>\n";
+    view::writeSvg(path, w, quad.tree().bounds(), &quad.tree());
     std::printf("QuadTree SVG: %s  (%zu cisim, %d dugum, derinlik %d, %zu aday cift, %ld AABB testi; brute-force %zu)\n",
                 path.c_str(), w.bodyCount(), quad.structureNodes(), quad.structureDepth(), pairs.size(),
                 quad.lastTests(), w.bodyCount() * (w.bodyCount() - 1) / 2);
@@ -441,6 +418,80 @@ void hafta9() {
     std::printf("    hizlanma %.2fx, son konumlar birebir ayni: %s\n", sumA / sumB, identical ? "evet" : "HAYIR");
 }
 
+// ---------------------------------------------------------------- Hafta 10
+
+void rampValidation() {
+    std::printf("\n(1) Egik duzlem (20 derece), scenes/rampa.txt: egim boyunca alinan yol\n");
+    std::printf("    t (s)   buz sim   buz analitik   hata     disk sim   disk analitik   hata    celik   lastik\n");
+    PhysicsWorld w;
+    const SceneInfo info = SceneLoader::loadFile("scenes/rampa.txt", w);
+    const float th = 20.0f * 3.14159265f / 180.0f;
+    const float aIce = G * (std::sin(th) - std::sqrt(0.02f * 0.5f) * std::cos(th));
+    const float aDisk = (2.0f / 3.0f) * G * std::sin(th);
+    std::map<std::string, Vector2D> start;
+    for (const auto& kv : info.named) start[kv.first] = kv.second->position();
+    auto dist = [&](const char* n) { return (info.named.at(n)->position() - start[n]).length(); };
+    for (int f = 1; f <= 150; ++f) {                   // buz 1.25 s civarında rampanın sonuna ulaşır
+        w.step(info.dt);
+        if (f % 30 != 0) continue;
+        const float t = f * info.dt;
+        const float ei = 0.5f * aIce * t * t, ed = 0.5f * aDisk * t * t;
+        std::printf("    %5.2f   %7.3f   %12.3f   %+5.1f%%   %8.3f   %13.3f   %+5.1f%%   %5.3f   %6.3f\n", t, dist("buz"),
+                    ei, 100.0f * (dist("buz") - ei) / ei, dist("top"), ed, 100.0f * (dist("top") - ed) / ed,
+                    dist("celik"), dist("lastik"));
+    }
+}
+
+void scaling() {
+    // Kap genişliği ve yağmur yüksekliği √N ile büyür: her N'de yoğunluk aynı olur ve
+    // cisimlerin hepsi 8 s içinde yere iner (en yüksek nokta ~1.3√N m).
+    std::printf("\n(2) Olcekleme: kapta yagmur, 8 s (QuadTree, 8 iterasyon)\n");
+    std::printf("        N   ort. adim (ms)   en uzun (ms)   60 FPS butcesi   son temas   kacan   NaN\n");
+    std::ofstream csv("results/olcekleme.csv");
+    csv << "N,mean_ms,max_ms,contacts,escaped,nan\n";
+    for (int n : {500, 1000, 2000, 4000, 8000}) {
+        const float root = std::sqrt(static_cast<float>(n));
+        const float half = 1.2f * root;
+        char scene[512];
+        std::snprintf(scene, sizeof scene,
+                      "world iterations=8\n"
+                      "body shape=box w=%g h=2 pos=0,-1 static\n"
+                      "body shape=box w=2 h=%g pos=%g,%g static\n"
+                      "body shape=box w=2 h=%g pos=%g,%g static\n"
+                      "rain count=%d area=%g,1,%g,%g size=0.3..0.5 seed=3\n",
+                      2 * half + 4, 4 * half, -half - 1, 2 * half, 4 * half, half + 1, 2 * half, n, -half + 0.6f,
+                      half - 0.6f, 1.0f + 1.3f * root);
+        PhysicsWorld w;
+        SceneLoader::loadString(scene, w);
+        double sum = 0, mx = 0;
+        const int frames = 960;
+        for (int f = 0; f < frames; ++f) {
+            const auto t0 = std::chrono::steady_clock::now();
+            w.step(DT);
+            const double ms = msSince(t0);
+            sum += ms;
+            mx = std::fmax(mx, ms);
+        }
+        int escaped = 0, nan = 0;
+        for (const RigidBody* b : w.bodies()) {
+            const Vector2D p = b->position();
+            if (!std::isfinite(p.x) || !std::isfinite(p.y)) ++nan;
+            else if (!b->isStatic() && (std::fabs(p.x) > half + 0.5f || p.y < -0.5f)) ++escaped;
+        }
+        const double mean = sum / frames;
+        // 120 Hz fizikte 60 FPS'lik bir karede iki adım çalışır
+        std::printf("    %5d   %14.3f   %12.3f   %13.0f%%   %9d   %5d   %3d\n", n, mean, mx, 100.0 * 2.0 * mean / 16.667,
+                    w.lastStats().contacts, escaped, nan);
+        csv << n << ',' << mean << ',' << mx << ',' << w.lastStats().contacts << ',' << escaped << ',' << nan << '\n';
+    }
+}
+
+void hafta10() {
+    std::printf("\n=== Hafta 10: final dogrulama ===\n");
+    rampValidation();
+    scaling();
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -449,5 +500,6 @@ int main(int argc, char** argv) {
     if (which == "hafta7" || which == "hepsi") hafta7();
     if (which == "hafta8" || which == "hepsi") hafta8();
     if (which == "hafta9" || which == "hepsi") hafta9();
+    if (which == "hafta10" || which == "hepsi") hafta10();
     return 0;
 }

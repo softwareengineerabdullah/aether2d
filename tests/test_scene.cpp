@@ -149,7 +149,7 @@ TEST(SceneLoader, dosya_bulunamadi) {
 TEST(SceneLoader, depodaki_sahneler_yuklenir) {
     const char* files[] = {"scenes/yigin.txt", "scenes/sarkac.txt", "scenes/rampa.txt", "scenes/yagmur.txt",
                            "scenes/stres_2000.txt"};
-    const int expected[] = {121, 12, 7, 1005, 2003};
+    const int expected[] = {121, 12, 9, 1005, 2003};
     for (int i = 0; i < 5; ++i) {
         PhysicsWorld w;
         const SceneInfo info = SceneLoader::loadFile(files[i], w);
@@ -208,4 +208,48 @@ TEST(Telemetri, csv_basligi_ve_satirlar) {
 
 TEST(Telemetri, acilamayan_dosya) {
     CHECK_THROWS(TelemetryRecorder("olmayan_klasor/x.csv"), std::runtime_error);
+}
+
+TEST(Final, rampada_buz_kayar_disk_yuvarlanir_analitik) {
+    // Eğik düzlem (20°): buz kutu a = g(sinθ − μcosθ), μ = sqrt(0.02·0.5);
+    // dolu disk kaymadan yuvarlanır: a = g·sinθ / (1 + I/(m r²)) = (2/3)·g·sinθ
+    PhysicsWorld w;
+    const SceneInfo info = SceneLoader::loadFile("scenes/rampa.txt", w);
+    const float th = 20.0f * 3.14159265f / 180.0f, g = 9.81f, t = 1.0f;
+    const Vector2D ice0 = info.named.at("buz")->position(), disk0 = info.named.at("top")->position();
+    const Vector2D steel0 = info.named.at("celik")->position();
+    for (int i = 0; i < 120; ++i) w.step(info.dt);
+    const float sIce = (info.named.at("buz")->position() - ice0).length();
+    const float sDisk = (info.named.at("top")->position() - disk0).length();
+    const float expIce = 0.5f * g * (std::sin(th) - std::sqrt(0.01f) * std::cos(th)) * t * t;
+    const float expDisk = 0.5f * (2.0f / 3.0f) * g * std::sin(th) * t * t;
+    CHECK(std::fabs(sIce - expIce) / expIce < 0.05f);
+    CHECK(std::fabs(sDisk - expDisk) / expDisk < 0.05f);
+    CHECK((info.named.at("celik")->position() - steel0).length() < 0.02f);   // μ=0.45 > tan20°: durur
+}
+
+TEST(Final, bin_cisim_dayaniklilik) {
+    // 1005 cisimlik yağmur: 6 s boyunca NaN yok, kaptan kaçan yok, enerji patlamıyor
+    PhysicsWorld w;
+    const SceneInfo info = SceneLoader::loadFile("scenes/yagmur.txt", w);
+    CHECK(w.bodyCount() >= 1000);
+    w.step(info.dt);                                   // telemetri ilk adımdan sonra dolar
+    const float e0 = w.totalEnergy();
+    CHECK(e0 > 0.0f);
+    float maxEnergy = 0.0f;
+    for (int i = 1; i < 720; ++i) {
+        w.step(info.dt);
+        maxEnergy = std::fmax(maxEnergy, w.totalEnergy());
+    }
+    int bad = 0, escaped = 0;
+    for (const RigidBody* b : w.bodies()) {
+        const Vector2D p = b->position();
+        if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(b->angle())) ++bad;
+        if (!b->isStatic() && (p.x < -25.5f || p.x > 25.5f || p.y < -0.5f)) ++escaped;
+    }
+    CHECK(bad == 0);
+    CHECK(escaped == 0);
+    CHECK(maxEnergy <= e0 * 1.001f);                   // sönümlü sistem: toplam enerji artmamalı
+    CHECK(w.totalEnergy() < e0 * 0.5f);                // düşüşte enerjinin çoğu çarpışmalarda harcanır
+    CHECK(w.lastStats().contacts > 1000);
 }

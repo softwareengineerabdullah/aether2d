@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(Aether2D VERSION 0.5.0 LANGUAGES CXX)
+project(Aether2D VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,6 +31,18 @@ target_link_libraries(aether_deneyler PRIVATE aether2d alloc_counter)
 
 add_executable(aether_benchmark apps/benchmark.cpp)
 target_link_libraries(aether_benchmark PRIVATE aether2d)
+
+add_executable(aether_sim apps/sim.cpp)
+target_link_libraries(aether_sim PRIVATE aether2d)
+
+# İsteğe bağlı SDL2 görüntüleyici
+find_package(SDL2 QUIET)
+if(SDL2_FOUND)
+    add_executable(aether_viewer apps/viewer_sdl.cpp)
+    target_link_libraries(aether_viewer PRIVATE aether2d SDL2::SDL2)
+else()
+    message(STATUS "SDL2 bulunamadi: aether_viewer derlenmeyecek")
+endif()
 
 enable_testing()
 add_test(NAME aether_tests COMMAND aether_tests)

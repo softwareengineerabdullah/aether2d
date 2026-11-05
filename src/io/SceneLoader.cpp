@@ -274,14 +274,35 @@ private:
         std::uniform_real_distribution<float> px(x0, x1), py(y0, y1), sz(size.first, size.second), ang(0.0f, 6.2831853f);
         std::uniform_int_distribution<int> sides(3, 8);
         world_.reserveBodies(world_.bodyCount() + static_cast<std::size_t>(count));
+        // Cisimler iç içe doğmasın: çevreleyen daireler çakışırsa konum yeniden çekilir
+        // (en fazla 30 deneme; alan çok darsa son deneme kabul edilir).
+        std::vector<std::pair<Vector2D, float>> placed;
+        placed.reserve(static_cast<std::size_t>(count));
         for (int i = 0; i < count; ++i) {
             BodyDef d;
             const std::string& kind = shapes[static_cast<std::size_t>(i) % shapes.size()];
             const float s = sz(rng);
+            float radius = s;
             if (kind == "circle") d.collider = std::make_unique<CircleCollider>(s);
-            else if (kind == "box") d.collider = std::make_unique<BoxCollider>(s * 2.0f, sz(rng) * 2.0f);
-            else d.collider = std::make_unique<PolygonCollider>(PolygonCollider::regular(sides(rng), s));
-            d.position = {px(rng), py(rng)};
+            else if (kind == "box") {
+                const float h = sz(rng) * 2.0f;
+                d.collider = std::make_unique<BoxCollider>(s * 2.0f, h);
+                radius = std::sqrt(s * s + h * h * 0.25f);
+            } else d.collider = std::make_unique<PolygonCollider>(PolygonCollider::regular(sides(rng), s));
+
+            for (int attempt = 0; attempt < 30; ++attempt) {
+                d.position = {px(rng), py(rng)};
+                bool free = true;
+                for (const auto& p : placed) {
+                    const float r = p.second + radius;
+                    if ((p.first - d.position).lengthSquared() < r * r) {
+                        free = false;
+                        break;
+                    }
+                }
+                if (free) break;
+            }
+            placed.emplace_back(d.position, radius);
             d.angle = ang(rng);
             d.mass = mass;
             d.material = mat;

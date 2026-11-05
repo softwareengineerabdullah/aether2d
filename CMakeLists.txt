@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.16)
+project(Aether2D VERSION 0.5.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(MSVC)
+    add_compile_options(/W4)
+else()
+    add_compile_options(-Wall -Wextra -pedantic)
+endif()
+
+file(GLOB_RECURSE AETHER_SOURCES CONFIGURE_DEPENDS src/*.cpp)
+add_library(aether2d STATIC ${AETHER_SOURCES})
+target_include_directories(aether2d PUBLIC include)
+
+file(GLOB AETHER_TESTS CONFIGURE_DEPENDS tests/*.cpp)
+add_executable(aether_tests ${AETHER_TESTS})
+target_link_libraries(aether_tests PRIVATE aether2d)
+
+add_executable(aether_demo apps/demo_vize.cpp)
+target_link_libraries(aether_demo PRIVATE aether2d)
+
+enable_testing()
+add_test(NAME aether_tests COMMAND aether_tests)

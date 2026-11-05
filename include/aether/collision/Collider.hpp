@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <vector>
 
 #include "aether/collision/AABB.hpp"
 #include "aether/collision/CollisionManifold.hpp"
@@ -35,6 +36,8 @@ public:
     virtual AABB computeAABB(const Transform& t) const = 0;
     AABB computeAABB() const { return computeAABB(transform_); }
     virtual bool containsPoint(const Vector2D& worldPoint) const = 0;
+    // Çizim için dünya koordinatında dış hat (daire, segments kenarlı çokgenle yaklaşıklanır)
+    virtual void worldOutline(std::vector<Vector2D>& out, int segments = 24) const = 0;
 
     // 1. gönderim
     virtual CollisionManifold checkCollision(const Collider& other) const = 0;

@@ -120,6 +120,11 @@ AABB PolygonCollider::computeAABB(const Transform& t) const {
     return box;
 }
 
+void PolygonCollider::worldOutline(std::vector<Vector2D>& out, int) const {
+    out.clear();
+    for (const Vector2D& v : vertices_) out.push_back(transform_.toWorld(v));
+}
+
 bool PolygonCollider::containsPoint(const Vector2D& worldPoint) const {
     return algo::pointInConvexPolygon(vertices_, transform_.toLocal(worldPoint));
 }

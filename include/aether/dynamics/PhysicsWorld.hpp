@@ -3,6 +3,7 @@
 #include <memory>
 #include <vector>
 
+#include "aether/collision/BroadPhase.hpp"
 #include "aether/collision/Collider.hpp"
 #include "aether/dynamics/ImpulseSolver.hpp"
 #include "aether/dynamics/Material.hpp"
@@ -26,6 +27,8 @@ struct BodyDef {
 struct StepStats {
     int bodies{0};
     long broadPhaseTests{0};                           // AABB karşılaştırma sayısı
+    int treeDepth{0};                                  // QuadTree derinliği (düz taramada 0)
+    int treeNodes{0};
     int candidatePairs{0};                             // AABB'si örtüşen çift
     int contacts{0};                                   // dar fazda doğrulanan temas
     float kineticEnergy{0.0f};
@@ -56,7 +59,11 @@ public:
 
     void step(float dt);
 
-    const std::vector<std::unique_ptr<RigidBody>>& bodies() const noexcept { return bodies_; }
+    // Geniş faz stratejisi (varsayılan: QuadTree)
+    void setBroadPhase(std::unique_ptr<BroadPhase> bp);
+    const BroadPhase& broadPhase() const noexcept { return *broadPhase_; }
+
+    const std::vector<RigidBody*>& bodies() const noexcept { return bodies_; }
     std::size_t bodyCount() const noexcept { return bodies_.size(); }
     const std::vector<std::unique_ptr<ForceGenerator>>& forces() const noexcept { return forces_; }
     const std::vector<Contact>& contacts() const noexcept { return contacts_; }
@@ -67,16 +74,19 @@ public:
 
 private:
     void applyForces(float dt);
-    void broadPhase();
+    void findCandidatePairs();
     void narrowPhase();
     void warmStart();
     void computeEnergy();
 
-    std::vector<std::unique_ptr<RigidBody>> bodies_;
+    std::vector<std::unique_ptr<RigidBody>> storage_;  // sahiplik
+    std::vector<RigidBody*> bodies_;                   // etkin cisimler (sahipsiz görünüm)
     std::vector<std::unique_ptr<ForceGenerator>> forces_;
     ImpulseSolver solver_;
+    std::unique_ptr<BroadPhase> broadPhase_{std::make_unique<QuadTreeBroadPhase>()};
 
-    std::vector<std::pair<RigidBody*, RigidBody*>> pairs_;
+    std::vector<BodyPair> pairs_;
+    unsigned nextId_{0};
     std::vector<Contact> contacts_;
     std::vector<Contact> previousContacts_;            // warm starting için geçen adımın temasları
     StepStats stats_;

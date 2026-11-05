@@ -132,3 +132,18 @@ TEST(Collider, nokta_icerme_testi) {
     CHECK(shapes[1]->containsPoint({6.3f, 5.0f}));
     CHECK(!shapes[0]->containsPoint({6.3f, 5.0f}));
 }
+
+TEST(Collider, dis_hat_polimorfik) {
+    std::vector<std::unique_ptr<Collider>> shapes;
+    shapes.push_back(std::make_unique<CircleCollider>(1.0f));
+    shapes.push_back(std::make_unique<BoxCollider>(2.0f, 1.0f));
+    shapes.push_back(std::make_unique<PolygonCollider>(PolygonCollider::regular(5, 1.0f)));
+    std::vector<Vector2D> out;
+    const std::size_t expected[] = {16, 4, 5};
+    for (std::size_t i = 0; i < shapes.size(); ++i) {
+        shapes[i]->setTransform({{3.0f, 4.0f}, 0.3f});
+        shapes[i]->worldOutline(out, 16);
+        CHECK(out.size() == expected[i]);
+        for (const Vector2D& p : out) CHECK(shapes[i]->computeAABB().contains(p));
+    }
+}

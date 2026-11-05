@@ -26,6 +26,7 @@ public:
     AABB computeAABB(const Transform& t) const override;
     using Collider::computeAABB;                       // parametresiz sürümü gizlenmesin
     bool containsPoint(const Vector2D& worldPoint) const override;
+    void worldOutline(std::vector<Vector2D>& out, int segments = 24) const override;
 
     CollisionManifold checkCollision(const Collider& other) const override;
     CollisionManifold checkCollisionWith(const CircleCollider& circle) const override;

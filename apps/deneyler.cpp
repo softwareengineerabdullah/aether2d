@@ -5,7 +5,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 #include <memory>
+#include <random>
 #include <string>
 
 #include "aether/Aether2D.hpp"
@@ -180,10 +182,73 @@ void hafta6() {
     energyTable();
 }
 
+// ---------------------------------------------------------------- Hafta 7
+
+// Bir yığın sahnesi kurar, 6 s simüle eder ve QuadTree hücrelerini cisimlerle
+// birlikte SVG olarak çizer.
+void quadTreeSvg(const std::string& path) {
+    PhysicsWorld w;
+    w.addForce<GravityGenerator>(Vector2D{0.0f, -G});
+    BodyDef g;
+    g.collider = std::make_unique<BoxCollider>(80.0f, 2.0f);
+    g.mass = 0.0f;
+    g.position = {40.0f, 1.0f};
+    w.createBody(std::move(g));
+    std::mt19937 rng(7u);
+    std::uniform_real_distribution<float> x(25.0f, 55.0f), y(4.0f, 70.0f), s(0.35f, 0.7f);
+    for (int i = 0; i < 500; ++i) {
+        BodyDef d;
+        if (i % 3 == 0) d.collider = std::make_unique<CircleCollider>(s(rng));
+        else if (i % 3 == 1) d.collider = std::make_unique<BoxCollider>(s(rng) * 2, s(rng) * 2);
+        else d.collider = std::make_unique<PolygonCollider>(PolygonCollider::regular(5, s(rng)));
+        d.position = {x(rng), y(rng)};
+        w.createBody(std::move(d));
+    }
+    for (int i = 0; i < 120 * 6; ++i) w.step(DT);
+
+    QuadTreeBroadPhase quad;
+    std::vector<BodyPair> pairs;
+    quad.computePairs(w.bodies(), pairs);
+    const AABB root = quad.tree().bounds();
+    const float sc = 10.0f, W = (root.max.x - root.min.x) * sc, H = (root.max.y - root.min.y) * sc;
+    auto X = [&](float v) { return (v - root.min.x) * sc; };
+    auto Y = [&](float v) { return H - (v - root.min.y) * sc; };
+
+    std::ofstream svg(path);
+    svg << "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 " << W + 4 << ' ' << H + 4
+        << "' font-family='Arial'>\n<rect x='0' y='0' width='" << W << "' height='" << H << "' fill='#F8FAFC'/>\n";
+    quad.tree().forEachNode([&](const AABB& b, int, bool leaf) {
+        if (!leaf) return;
+        svg << "<rect x='" << X(b.min.x) << "' y='" << Y(b.max.y) << "' width='" << (b.max.x - b.min.x) * sc
+            << "' height='" << (b.max.y - b.min.y) * sc << "' fill='none' stroke='#94A3B8' stroke-width='0.8'/>\n";
+    });
+    std::vector<Vector2D> outline;
+    for (const RigidBody* b : w.bodies()) {
+        const Collider& c = *b->collider();
+        c.worldOutline(outline);                       // polimorfik: tür sorgusu yok
+        const char* fill = b->isStatic() ? "#475569"
+                           : c.type() == ShapeType::Circle ? "#2563EB"
+                           : c.type() == ShapeType::Box    ? "#0891B2"
+                                                           : "#7C3AED";
+        svg << "<polygon points='";
+        for (const Vector2D& p : outline) svg << X(p.x) << ',' << Y(p.y) << ' ';
+        svg << "' fill='" << fill << "' fill-opacity='0.8'/>\n";
+    }
+    svg << "</svg>\n";
+    std::printf("QuadTree SVG: %s  (%zu cisim, %d dugum, derinlik %d, %zu aday cift, %ld AABB testi; brute-force %zu)\n",
+                path.c_str(), w.bodyCount(), quad.structureNodes(), quad.structureDepth(), pairs.size(),
+                quad.lastTests(), w.bodyCount() * (w.bodyCount() - 1) / 2);
+}
+
+void hafta7() {
+    quadTreeSvg("results/quadtree_sahne.svg");
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
     const std::string which = argc > 1 ? argv[1] : "hepsi";
     if (which == "hafta6" || which == "hepsi") hafta6();
+    if (which == "hafta7" || which == "hepsi") hafta7();
     return 0;
 }

@@ -54,6 +54,11 @@ AABB BoxCollider::computeAABB(const Transform& t) const {
     return {t.position - ext, t.position + ext};
 }
 
+void BoxCollider::worldOutline(std::vector<Vector2D>& out, int) const {
+    const auto v = worldVertices();
+    out.assign(v.begin(), v.end());
+}
+
 bool BoxCollider::containsPoint(const Vector2D& worldPoint) const {
     const Vector2D local = transform_.toLocal(worldPoint);
     return std::fabs(local.x) <= width_ * 0.5f && std::fabs(local.y) <= height_ * 0.5f;

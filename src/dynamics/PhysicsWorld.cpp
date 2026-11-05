@@ -1,7 +1,6 @@
 #include "aether/dynamics/PhysicsWorld.hpp"
 
 #include <algorithm>
-#include <functional>
 
 #include "aether/core/Exceptions.hpp"
 
@@ -16,13 +15,25 @@ RigidBody* PhysicsWorld::createBody(BodyDef def) {
     body->setAngle(def.angle);
     body->setVelocity(def.velocity);
     body->setAngularVelocity(def.angularVelocity);
-    bodies_.push_back(std::move(body));
-    return bodies_.back().get();
+    body->id_ = nextId_++;
+    bodies_.push_back(body.get());
+    storage_.push_back(std::move(body));
+    return bodies_.back();
 }
 
 void PhysicsWorld::destroyBody(RigidBody* body) {
-    auto it = std::find_if(bodies_.begin(), bodies_.end(), [body](const auto& p) { return p.get() == body; });
-    if (it != bodies_.end()) bodies_.erase(it);
+    auto it = std::find(bodies_.begin(), bodies_.end(), body);
+    if (it == bodies_.end()) return;
+    bodies_.erase(it);
+    // Silinen cismi gösteren temaslar warm starting'de kullanılmasın
+    previousContacts_.clear();
+    contacts_.clear();
+    storage_.erase(std::find_if(storage_.begin(), storage_.end(), [body](const auto& p) { return p.get() == body; }));
+}
+
+void PhysicsWorld::setBroadPhase(std::unique_ptr<BroadPhase> bp) {
+    if (!bp) throw InvalidPhysicsParameterException("BroadPhase bos olamaz");
+    broadPhase_ = std::move(bp);
 }
 
 void PhysicsWorld::removeForce(const ForceGenerator* f) {
@@ -36,7 +47,7 @@ void PhysicsWorld::step(float dt) {
 
     applyForces(dt);                                   // 1) dış kuvvetler (polimorfik)
     for (auto& b : bodies_) b->integrateForces(dt);    // 2) v += a·dt
-    broadPhase();                                      // 3) aday çiftler (AABB)
+    findCandidatePairs();                              // 3) geniş faz: aday çiftler (AABB)
     narrowPhase();                                     // 4) Double Dispatch ile temaslar
     warmStart();                                       //    geçen adımın itmelerini eşleştir
 
@@ -52,31 +63,23 @@ void PhysicsWorld::step(float dt) {
 
 void PhysicsWorld::applyForces(float dt) {
     for (auto& f : forces_) {
-        for (auto& b : bodies_) {
+        for (RigidBody* b : bodies_) {
             if (f->affects(*b)) f->applyForce(*b, dt);
         }
     }
 }
 
-void PhysicsWorld::broadPhase() {
-    // Kaba kuvvet (brute-force): her çift için AABB testi, O(N²)
-    pairs_.clear();
-    for (std::size_t i = 0; i < bodies_.size(); ++i) {
-        const AABB a = bodies_[i]->collider()->computeAABB();
-        for (std::size_t j = i + 1; j < bodies_.size(); ++j) {
-            ++stats_.broadPhaseTests;
-            if (bodies_[i]->isStatic() && bodies_[j]->isStatic()) continue;
-            if (a.overlaps(bodies_[j]->collider()->computeAABB())) {
-                pairs_.emplace_back(bodies_[i].get(), bodies_[j].get());
-            }
-        }
-    }
+void PhysicsWorld::findCandidatePairs() {
+    broadPhase_->computePairs(bodies_, pairs_);        // polimorfik: BruteForce ya da QuadTree
+    stats_.broadPhaseTests = broadPhase_->lastTests();
+    stats_.treeDepth = broadPhase_->structureDepth();
+    stats_.treeNodes = broadPhase_->structureNodes();
     stats_.candidatePairs = static_cast<int>(pairs_.size());
 }
 
 namespace {
 bool contactLess(const Contact& x, const Contact& y) {
-    return x.a != y.a ? std::less<const RigidBody*>()(x.a, y.a) : std::less<const RigidBody*>()(x.b, y.b);
+    return x.a->id() != y.a->id() ? x.a->id() < y.a->id() : x.b->id() < y.b->id();
 }
 } // namespace
 
@@ -85,7 +88,7 @@ void PhysicsWorld::narrowPhase() {
     contacts_.clear();
     for (auto [a, b] : pairs_) {
         // Çiftin sırası adımdan adıma sabit olsun (warm starting eşleşmesi için)
-        if (std::less<const RigidBody*>()(b, a)) std::swap(a, b);
+        if (b->id() < a->id()) std::swap(a, b);
         CollisionManifold m = a->collider()->checkCollision(*b->collider());
         if (!m.colliding) continue;
         Contact c;
@@ -118,7 +121,7 @@ void PhysicsWorld::warmStart() {
 }
 
 void PhysicsWorld::computeEnergy() {
-    for (auto& b : bodies_) {
+    for (RigidBody* b : bodies_) {
         stats_.kineticEnergy += b->kineticEnergy();
         for (auto& f : forces_) stats_.potentialEnergy += f->potentialEnergy(*b);
     }

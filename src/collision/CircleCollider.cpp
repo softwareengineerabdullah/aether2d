@@ -32,6 +32,15 @@ AABB CircleCollider::computeAABB(const Transform& t) const {
     return {t.position - r, t.position + r};
 }
 
+void CircleCollider::worldOutline(std::vector<Vector2D>& out, int segments) const {
+    out.clear();
+    const float step = 2.0f * PI / static_cast<float>(segments);
+    for (int i = 0; i < segments; ++i) {
+        const float t = transform_.angle + step * static_cast<float>(i);
+        out.push_back(center() + Vector2D{std::cos(t), std::sin(t)} * radius_);
+    }
+}
+
 bool CircleCollider::containsPoint(const Vector2D& worldPoint) const {
     return (worldPoint - center()).lengthSquared() <= radius_ * radius_;
 }

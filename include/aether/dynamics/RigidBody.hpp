@@ -63,9 +63,16 @@ public:
 
     const Collider* collider() const noexcept { return collider_.get(); }
 
+    // Dünya içindeki kalıcı kimlik (oluşturulma sırası). Temasların sıralanması
+    // bellek adresine değil buna dayanır; böylece simülasyon her çalıştırmada
+    // birebir aynı sonucu verir (belirlenimcilik).
+    unsigned id() const noexcept { return id_; }
+
     float kineticEnergy() const;
 
 private:
+    friend class PhysicsWorld;                         // id'yi yalnızca dünya atar
+
     void recomputeInertia();
     void syncCollider();
 
@@ -83,6 +90,7 @@ private:
 
     Material material_;
     std::unique_ptr<Collider> collider_;
+    unsigned id_{0};
 };
 
 } // namespace aether

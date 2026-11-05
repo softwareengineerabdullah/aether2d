@@ -357,6 +357,7 @@ TEST(PhysicsWorld, cisim_olusturma_ve_silme) {
 
 TEST(PhysicsWorld, telemetri_sayaclari) {
     PhysicsWorld w;
+    w.setBroadPhase(std::make_unique<BruteForceBroadPhase>());
     w.addForce<GravityGenerator>();
     addGround(w);
     for (int i = 0; i < 4; ++i) addBox(w, {static_cast<float>(i) * 3.0f, 0.45f});

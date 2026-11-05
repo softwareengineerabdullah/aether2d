@@ -31,7 +31,11 @@ public:
     void applyImpulse(const Vector2D& impulse, const Vector2D& contactArm);
 
     // Semi-Implicit Euler: önce hız, sonra yeni hızla konum güncellenir.
-    void integrate(float dt);
+    // PhysicsWorld iki yarıyı ayrı çağırır; çarpışma çözücü arada hızları düzeltir.
+    void integrate(float dt);                          // = integrateForces + integrateVelocity
+    void integrateForces(float dt);                    // v += a·dt, ω += α·dt; biriken kuvvetler sıfırlanır
+    void integrateVelocity(float dt);                  // x += v·dt, θ += ω·dt
+    void translate(const Vector2D& delta);             // konumsal düzeltme için
 
     // Kütle
     void setMass(float mass);

@@ -11,7 +11,7 @@ LIB_OBJ  := $(LIB_SRC:%.cpp=$(BUILD)/%.o)
 TEST_SRC := $(wildcard tests/*.cpp)
 TEST_OBJ := $(TEST_SRC:%.cpp=$(BUILD)/%.o)
 
-all: $(BUILD)/aether_tests $(BUILD)/aether_demo
+all: $(BUILD)/aether_tests $(BUILD)/aether_demo $(BUILD)/aether_deneyler
 
 $(BUILD)/libaether2d.a: $(LIB_OBJ)
 	ar rcs $@ $^
@@ -26,6 +26,9 @@ $(BUILD)/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
 
+$(BUILD)/aether_deneyler: $(BUILD)/apps/deneyler.o $(BUILD)/libaether2d.a
+	$(CXX) $(CXXFLAGS) $^ -o $@
+
 test: $(BUILD)/aether_tests
 	./$(BUILD)/aether_tests
 
@@ -35,6 +38,6 @@ demo: $(BUILD)/aether_demo
 clean:
 	rm -rf $(BUILD)
 
--include $(LIB_OBJ:.o=.d) $(TEST_OBJ:.o=.d) $(BUILD)/apps/demo_vize.d
+-include $(LIB_OBJ:.o=.d) $(TEST_OBJ:.o=.d) $(wildcard $(BUILD)/apps/*.d)
 
 .PHONY: all test demo clean

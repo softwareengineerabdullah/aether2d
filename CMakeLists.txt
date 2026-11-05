@@ -22,5 +22,8 @@ target_link_libraries(aether_tests PRIVATE aether2d)
 add_executable(aether_demo apps/demo_vize.cpp)
 target_link_libraries(aether_demo PRIVATE aether2d)
 
+add_executable(aether_deneyler apps/deneyler.cpp)
+target_link_libraries(aether_deneyler PRIVATE aether2d)
+
 enable_testing()
 add_test(NAME aether_tests COMMAND aether_tests)

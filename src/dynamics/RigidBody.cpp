@@ -56,26 +56,48 @@ void RigidBody::applyImpulse(const Vector2D& impulse, const Vector2D& contactArm
     angularVelocity_ += contactArm.cross(impulse) * invInertia_;
 }
 
-void RigidBody::integrate(float dt) {
+namespace {
+void checkTimeStep(float dt) {
     if (!(dt > 0.0f)) {
         throw InvalidPhysicsParameterException("dt", dt, "zaman adimi pozitif olmali");
     }
+}
+} // namespace
+
+void RigidBody::integrate(float dt) {
+    integrateForces(dt);
+    integrateVelocity(dt);
+}
+
+void RigidBody::integrateForces(float dt) {
+    checkTimeStep(dt);
     if (isStatic()) {
         forceAccum_ = {};
         torqueAccum_ = 0.0f;
         return;
     }
 
-    // Semi-Implicit (Symplectic) Euler
+    // Semi-Implicit (Symplectic) Euler, 1. yarı: hız
     acceleration_ = forceAccum_ * invMass_;
     velocity_ += acceleration_ * dt;                   // v(t+dt) = v(t) + a·dt
-    transform_.position += velocity_ * dt;             // x(t+dt) = x(t) + v(t+dt)·dt
-
     angularVelocity_ += torqueAccum_ * invInertia_ * dt;
-    transform_.angle += angularVelocity_ * dt;
 
     forceAccum_ = {};
     torqueAccum_ = 0.0f;
+}
+
+void RigidBody::integrateVelocity(float dt) {
+    checkTimeStep(dt);
+    if (isStatic()) return;
+
+    // 2. yarı: konum yeni hızla güncellenir
+    transform_.position += velocity_ * dt;             // x(t+dt) = x(t) + v(t+dt)·dt
+    transform_.angle += angularVelocity_ * dt;
+    syncCollider();
+}
+
+void RigidBody::translate(const Vector2D& delta) {
+    transform_.position += delta;
     syncCollider();
 }
 

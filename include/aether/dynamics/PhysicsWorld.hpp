@@ -1,0 +1,85 @@
+#pragma once
+
+#include <memory>
+#include <vector>
+
+#include "aether/collision/Collider.hpp"
+#include "aether/dynamics/ImpulseSolver.hpp"
+#include "aether/dynamics/Material.hpp"
+#include "aether/dynamics/RigidBody.hpp"
+#include "aether/forces/ForceGenerator.hpp"
+
+namespace aether {
+
+// Bir cismi oluşturmak için gereken her şey.
+struct BodyDef {
+    std::unique_ptr<Collider> collider;
+    float mass{1.0f};                                  // 0 = statik
+    Material material;
+    Vector2D position;
+    float angle{0.0f};
+    Vector2D velocity;
+    float angularVelocity{0.0f};
+};
+
+// Bir simülasyon adımının ölçümleri (telemetri).
+struct StepStats {
+    int bodies{0};
+    long broadPhaseTests{0};                           // AABB karşılaştırma sayısı
+    int candidatePairs{0};                             // AABB'si örtüşen çift
+    int contacts{0};                                   // dar fazda doğrulanan temas
+    float kineticEnergy{0.0f};
+    float potentialEnergy{0.0f};
+};
+
+// Simülasyon dünyası. Cisimlere, kuvvet üreticilerine ve çözücüye sahiptir
+// (bileşim); step(dt) hepsini sırayla işler.
+class PhysicsWorld {
+public:
+    PhysicsWorld() = default;
+    explicit PhysicsWorld(const ImpulseSolver::Settings& solverSettings);
+
+    PhysicsWorld(const PhysicsWorld&) = delete;
+    PhysicsWorld& operator=(const PhysicsWorld&) = delete;
+
+    RigidBody* createBody(BodyDef def);
+    void destroyBody(RigidBody* body);
+
+    template <typename T, typename... Args>
+    T* addForce(Args&&... args) {
+        auto f = std::make_unique<T>(std::forward<Args>(args)...);
+        T* raw = f.get();
+        forces_.push_back(std::move(f));
+        return raw;
+    }
+    void removeForce(const ForceGenerator* f);
+
+    void step(float dt);
+
+    const std::vector<std::unique_ptr<RigidBody>>& bodies() const noexcept { return bodies_; }
+    std::size_t bodyCount() const noexcept { return bodies_.size(); }
+    const std::vector<std::unique_ptr<ForceGenerator>>& forces() const noexcept { return forces_; }
+    const std::vector<Contact>& contacts() const noexcept { return contacts_; }
+    const StepStats& lastStats() const noexcept { return stats_; }
+    ImpulseSolver& solver() noexcept { return solver_; }
+
+    float totalEnergy() const;
+
+private:
+    void applyForces(float dt);
+    void broadPhase();
+    void narrowPhase();
+    void warmStart();
+    void computeEnergy();
+
+    std::vector<std::unique_ptr<RigidBody>> bodies_;
+    std::vector<std::unique_ptr<ForceGenerator>> forces_;
+    ImpulseSolver solver_;
+
+    std::vector<std::pair<RigidBody*, RigidBody*>> pairs_;
+    std::vector<Contact> contacts_;
+    std::vector<Contact> previousContacts_;            // warm starting için geçen adımın temasları
+    StepStats stats_;
+};
+
+} // namespace aether
